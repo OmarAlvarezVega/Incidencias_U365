@@ -47,21 +47,12 @@
         <div class="form-check"><input class="form-check-input" type="checkbox" id="sin_cliente" name="sin_cliente" value="1"><label class="form-check-label small" for="sin_cliente">Cliente sin identificar (se asociará después)</label></div>
         <div class="form-check"><input class="form-check-input" type="checkbox" id="send_ack" name="send_ack" value="1"><label class="form-check-label small" for="send_ack">Enviar acuse de recibo por correo al contacto</label></div>
     </div></div>
-    <div class="card"><div class="card-header">Clasificación y asignación</div><div class="card-body">
+    <div class="card"><div class="card-header">Prioridad y asignación</div><div class="card-body">
         <div class="mb-2"><label class="form-label required" for="priority_id">Prioridad</label>
             <select class="form-select" id="priority_id" name="priority_id">{% for p in catalog.priorities %}<option value="{{ p.id }}" {{ (old('priority_id') ? old('priority_id') == p.id ~ '' : p.code == catalog.default_priority) ? 'selected' }}>{{ p.name }}</option>{% endfor %}</select></div>
-        <div class="mb-2"><label class="form-label" for="category_id">Categoría</label>
-            <select class="form-select" id="category_id" name="category_id"><option value="">Sin categoría</option>{% for c in catalog.categories %}<option value="{{ c.id }}" {{ old('category_id') == c.id ~ '' ? 'selected' }}>{{ c.parent ? c.parent ~ ' › ' }}{{ c.name }}</option>{% endfor %}</select></div>
-        <div class="mb-2"><label class="form-label" for="team_id">Equipo</label>
-            <select class="form-select" id="team_id" name="team_id"><option value="">Sin equipo</option>{% for t in catalog.teams %}<option value="{{ t.id }}" {{ old('team_id') == t.id ~ '' ? 'selected' }}>{{ t.name }}</option>{% endfor %}</select></div>
         <div class="mb-2"><label class="form-label" for="owner_user_id">Responsable</label>
             <select class="form-select" id="owner_user_id" name="owner_user_id"><option value="">Sin asignar</option>
             {% for u in catalog.staff %}{% if can('tickets.assign') or u.id == current_user.id %}<option value="{{ u.id }}" {{ old('owner_user_id') == u.id ~ '' ? 'selected' }}>{{ u.name }}</option>{% endif %}{% endfor %}</select></div>
-        {% if can('tickets.assign') %}
-        <div class="mb-2"><label class="form-label" for="collaborators">Colaboradores</label>
-            <select class="form-select" id="collaborators" name="collaborators[]" multiple size="4">{% for u in catalog.staff %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select>
-            <div class="form-text">En el ordenador, Ctrl/Cmd + clic para elegir varios; en el móvil, toca cada nombre. Con colaboradores el ticket es compartido.</div></div>
-        {% endif %}
         <div class="mb-2"><label class="form-label" for="due_at">Fecha límite</label><input class="form-control" type="datetime-local" id="due_at" name="due_at" value="{{ old('due_at') }}"></div>
         {% if catalog.tags %}
         <div class="mb-2"><label class="form-label" for="tags">Etiquetas</label>
