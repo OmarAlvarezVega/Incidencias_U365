@@ -113,10 +113,12 @@ Get-MailboxPermission soporte@univers365.com | ? User -like '*<ObjectId-app-empr
 3. En Entra ID, la aplicación conserva `IMAP.AccessAsApp` con el
    consentimiento de administrador concedido (marca verde).
 
-Si el error aparece y desaparece solo (una lectura falla y la siguiente
-funciona), es un fallo pasajero de Microsoft: la aplicación no avisa hasta que
-el error se repite en dos lecturas seguidas, y como mucho una vez al día por
-buzón.
+Si todo eso está bien y el error aparece y desaparece solo (una lectura falla
+y la siguiente funciona), es un fallo pasajero de Exchange Online. La
+aplicación pide un token nuevo en cada lectura (no reutiliza tokens caducados)
+y, si IMAP lo rechaza, reintenta una vez a los 3 segundos con conexión y token
+nuevos. Solo avisa si el error se repite en dos lecturas seguidas, y como mucho
+una vez al día por buzón.
 
 ## Plantillas de respuesta
 

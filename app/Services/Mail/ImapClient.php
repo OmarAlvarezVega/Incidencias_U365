@@ -15,6 +15,9 @@ namespace App\Services\Mail;
  */
 final class ImapClient
 {
+    /** Inicio del mensaje de error cuando IMAP rechaza el token XOAUTH2. */
+    public const XOAUTH2_REJECTED = 'El servidor rechazó el token OAuth2';
+
     /** @var resource|null */
     private $sock = null;
     private int $tag = 0;
@@ -121,7 +124,7 @@ final class ImapClient
             }
         }
         $detail = mb_substr(trim((string)preg_replace('/\s+/', ' ', $detail)), 0, 200);
-        return 'El servidor rechazó el token OAuth2' . ($detail !== '' ? " ($detail)" : '') . '.'
+        return self::XOAUTH2_REJECTED . ($detail !== '' ? " ($detail)" : '') . '.'
             . ' El token se obtuvo de Microsoft, así que el secreto es válido: revisa en Exchange Online que IMAP esté'
             . ' activado en el buzón y que la aplicación conserve IMAP.AccessAsApp y el permiso sobre el buzón (docs/correo.md).';
     }
