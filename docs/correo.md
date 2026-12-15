@@ -93,6 +93,31 @@ Google Workspace no está implementado en esta versión (ver
 Si falla, el error se guarda saneado (sin credenciales) en el buzón y en el
 registro.
 
+### «El servidor rechazó el token OAuth2»
+
+Este mensaje sale cuando Microsoft **sí** entregó el token (si el secreto
+estuviera caducado o fuera incorrecto, el error sería «Microsoft rechazó la
+autenticación: AADSTS…»). Por tanto el secreto vale y lo que falla es el
+acceso IMAP en Exchange Online. Comprueba, en este orden:
+
+```powershell
+Connect-ExchangeOnline
+# 1. IMAP activado en el buzón (un administrador o una directiva puede apagarlo)
+Get-CASMailbox soporte@univers365.com | fl ImapEnabled
+Set-CASMailbox soporte@univers365.com -ImapEnabled $true
+# 2. La entidad de servicio sigue registrada y con permiso sobre el buzón
+Get-ServicePrincipal | ? AppId -eq <Id-aplicación>
+Get-MailboxPermission soporte@univers365.com | ? User -like '*<ObjectId-app-empresarial>*'
+```
+
+3. En Entra ID, la aplicación conserva `IMAP.AccessAsApp` con el
+   consentimiento de administrador concedido (marca verde).
+
+Si el error aparece y desaparece solo (una lectura falla y la siguiente
+funciona), es un fallo pasajero de Microsoft: la aplicación no avisa hasta que
+el error se repite en dos lecturas seguidas, y como mucho una vez al día por
+buzón.
+
 ## Plantillas de respuesta
 
 Administración → Plantillas. Variables admitidas entre `{{ }}`; si escribes

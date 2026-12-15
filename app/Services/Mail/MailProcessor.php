@@ -118,11 +118,14 @@ final class MailProcessor
             $msg = mb_substr(\App\Core\Logger::redact($e->getMessage()), 0, 900);
             $db->run('UPDATE email_accounts SET last_polled_at = ?, last_error = ? WHERE id = ?', [Clock::nowDb(), $msg, $accId]);
             $this->log($accId, 'error', $msg);
+            // Se avisa solo si el error se repite en dos lecturas seguidas (un fallo
+            // pasajero de Microsoft no inunda la bandeja) y como mucho una vez al día
+            // por buzón: el dedup_key incluye la fecha y notify() no lo duplica.
             $prevError = (string)($acc['last_error'] ?? '');
-            if ($prevError === '') {
+            if ($prevError !== '') {
                 $n = $this->app->make(Notifications::class);
                 $admins = array_map('intval', $db->column("SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'superadmin' AND u.status = 'active'"));
-                $n->notify($admins, 'mail.error', null, 'Error en el buzón ' . $acc['address'], $msg, 'mail.error.' . $accId . '.' . date('YmdH'));
+                $n->notify($admins, 'mail.error', null, 'Error en el buzón ' . $acc['address'], $msg, 'mail.error.' . $accId . '.' . date('Ymd'));
             }
         } finally {
             $imap?->logout();

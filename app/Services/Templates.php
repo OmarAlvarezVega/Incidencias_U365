@@ -27,6 +27,8 @@ final class Templates
         'contact.name' => 'Nombre del contacto',
         'agent.name' => 'Empleado que responde',
         'message' => 'Texto de la respuesta o del aviso',
+        'notice.title' => 'Título del aviso interno',
+        'notice.url' => 'Enlace interno relacionado con el aviso',
         'company.name' => 'Nombre de la empresa',
         'tickets.list' => 'Lista de tickets abiertos (WhatsApp, elección)',
         'reset.url' => 'Enlace para restablecer la contraseña',
@@ -58,6 +60,12 @@ final class Templates
             'channel' => 'email',
             'subject' => '[{{ ticket.number }}] {{ message }}',
             'body' => "{{ message }}\n\nTicket: {{ ticket.number }} · {{ ticket.subject }}\nCliente: {{ client.name }}\nPrioridad: {{ ticket.priority }} · Estado: {{ ticket.status }}\n\nAbrir: {{ ticket.url }}",
+        ],
+        'email:staff_system_notification' => [
+            'name' => 'Aviso interno de sistema (sin ticket)',
+            'channel' => 'email',
+            'subject' => '[{{ company.name }}] {{ notice.title }}',
+            'body' => "{{ message }}\n\nAbrir: {{ notice.url }}",
         ],
         'email:password_reset' => [
             'name' => 'Restablecer contraseña',

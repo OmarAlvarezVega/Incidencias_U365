@@ -86,21 +86,44 @@ final class ImapClient
     {
         $tag = $this->nextTag();
         $this->write("$tag AUTHENTICATE XOAUTH2 $oauth64\r\n", true);
+        $challenge = '';
         while (true) {
             $line = $this->readLine();
             if (str_starts_with($line, '+')) {
-                // El servidor devuelve un error en base64: se responde vacío para cerrar el intercambio
+                // El servidor devuelve un error en base64: se guarda para el diagnóstico
+                // y se responde vacío para cerrar el intercambio
+                $challenge = trim(substr($line, 1));
                 $this->write("\r\n", true);
                 continue;
             }
             if (str_starts_with($line, $tag . ' ')) {
                 if (!str_starts_with($line, "$tag OK")) {
-                    throw new MailException('El servidor rechazó el token OAuth2.');
+                    throw new MailException(self::xoauth2Failure(substr($line, strlen($tag) + 1), $challenge));
                 }
                 break;
             }
         }
         $this->loadCapabilities();
+    }
+
+    /**
+     * Mensaje de error de AUTHENTICATE XOAUTH2 con la respuesta del servidor
+     * (sin el token). Si Microsoft llegó a emitir el token y aun así IMAP lo
+     * rechaza, el secreto es válido: falla el permiso en Exchange Online.
+     */
+    public static function xoauth2Failure(string $tagged, string $challenge = ''): string
+    {
+        $detail = trim((string)preg_replace('/^(NO|BAD)\s+/i', '', trim($tagged)));
+        if ($challenge !== '') {
+            $decoded = base64_decode($challenge, true);
+            if ($decoded !== false && $decoded !== '' && mb_check_encoding($decoded, 'UTF-8')) {
+                $detail .= ' ' . trim($decoded);
+            }
+        }
+        $detail = mb_substr(trim((string)preg_replace('/\s+/', ' ', $detail)), 0, 200);
+        return 'El servidor rechazó el token OAuth2' . ($detail !== '' ? " ($detail)" : '') . '.'
+            . ' El token se obtuvo de Microsoft, así que el secreto es válido: revisa en Exchange Online que IMAP esté'
+            . ' activado en el buzón y que la aplicación conserve IMAP.AccessAsApp y el permiso sobre el buzón (docs/correo.md).';
     }
 
     /** @return array{exists:int,uidvalidity:int,uidnext:int} */
