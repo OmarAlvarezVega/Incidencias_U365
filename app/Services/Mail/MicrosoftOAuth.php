@@ -11,7 +11,7 @@ use PHPMailer\PHPMailer\OAuthTokenProvider;
  * Token OAuth2 de Microsoft 365 con el flujo de credenciales de cliente
  * (aplicación registrada en Entra ID con permisos IMAP.AccessAsApp y
  * SMTP.SendAsApp, y la entidad de servicio dada de alta en Exchange Online).
- * Ver docs/manual-correo.md. El token solo vive en memoria del proceso.
+ * Ver docs/correo.md. El token solo vive en memoria del proceso.
  */
 final class MicrosoftOAuth implements OAuthTokenProvider
 {

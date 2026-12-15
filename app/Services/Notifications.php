@@ -28,6 +28,11 @@ final class Notifications
         'mail.error' => ['Errores de correo o WhatsApp (administración)', true],
     ];
 
+    /** Pantalla que abre el enlace de los avisos de sistema (sin ticket). */
+    private const SYSTEM_URLS = [
+        'mail.error' => '/admin/correo',
+    ];
+
     public function __construct(private readonly App $app)
     {
     }
@@ -121,12 +126,17 @@ final class Notifications
             $db->run("UPDATE notification_deliveries SET status = 'skipped', last_error = 'Sin buzón de envío configurado' WHERE id = ?", [(int)$delivery['id']]);
             return;
         }
-        $vars = ['message' => $n['title'] . ($n['body'] ? "\n\n" . $n['body'] : '')];
+        $vars = ['message' => $n['title'] . ($n['body'] ? "\n\n" . $n['body'] : ''), 'notice.title' => (string)$n['title']];
         if ($n['ticket_id'] !== null) {
             $vars += $this->app->make(TicketService::class)->templateVars((int)$n['ticket_id']);
             $vars['ticket.url'] = $this->app->url('/incidencias/' . (int)$n['ticket_id']);
+            $template = 'staff_notification';
+        } else {
+            // Avisos de sistema (p. ej. error de un buzón): sin campos de ticket vacíos
+            $vars['notice.url'] = $this->app->url(self::SYSTEM_URLS[$n['event_code']] ?? '/notificaciones');
+            $template = 'staff_system_notification';
         }
-        $msg = $this->app->make(Templates::class)->render('email', 'staff_notification', $vars);
+        $msg = $this->app->make(Templates::class)->render('email', $template, $vars);
         try {
             $this->app->make(Mail\Mailer::class)->send($account, (string)$n['email'], $msg['subject'], $msg['body'], autoSubmitted: true);
             $db->run("UPDATE notification_deliveries SET status = 'sent', sent_at = ?, attempts = attempts + 1, last_error = NULL WHERE id = ?", [Clock::nowDb(), (int)$delivery['id']]);

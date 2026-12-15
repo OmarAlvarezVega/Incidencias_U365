@@ -11,6 +11,9 @@ use App\Core\App;
  */
 final class EmailAccounts
 {
+    /** Pausa antes de reintentar un XOAUTH2 rechazado (las pruebas la ponen a 0). */
+    public int $retryDelaySeconds = 3;
+
     public function __construct(private readonly App $app)
     {
     }
@@ -55,7 +58,21 @@ final class EmailAccounts
         $client = new ImapClient((string)$acc['imap_host'], (int)$acc['imap_port'], (string)$acc['imap_encryption']);
         $client->connect();
         if ($acc['auth_type'] === 'oauth2_microsoft') {
-            $client->authenticateXoauth2($this->oauth($acc)->getOauth64());
+            try {
+                $client->authenticateXoauth2($this->oauth($acc)->getOauth64());
+            } catch (MailException $e) {
+                if (!str_starts_with($e->getMessage(), ImapClient::XOAUTH2_REJECTED)) {
+                    throw $e;
+                }
+                // Exchange Online rechaza a veces un token recién emitido y lo acepta
+                // segundos después: un reintento con conexión y token nuevos evita
+                // dar por caído el buzón por un fallo pasajero.
+                $client->logout();
+                sleep($this->retryDelaySeconds);
+                $client = new ImapClient((string)$acc['imap_host'], (int)$acc['imap_port'], (string)$acc['imap_encryption']);
+                $client->connect();
+                $client->authenticateXoauth2($this->oauth($acc)->getOauth64());
+            }
         } else {
             $secret = $this->app->crypto()->decrypt($acc['imap_secret_enc']);
             if ($secret === null) {
